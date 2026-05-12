@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>3‑Player Chess (Demo)</title>
+  <style>
+    body {
+      background-color: #f0f0f0;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding-top: 40px;
+    }
+    .board-container {
+      display: inline-block;
+      margin-top: 20px;
+      position: relative;
+    }
+    .board {
+      width: 320px;
+      height: 320px;
+      border: 12px solid #333;
+    }
+    .row {
+      width: 100%;
+      height: 40px;
+    }
+    .square {
+      width: 40px;
+      height: 40px;
+      float: left;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .white { background-color: #f0d9b5; }
+    .black { background-color: #b58863; }
+    .selected {
+      background-color: #5ca9dd;
+    }
+    .player-label {
+      position: absolute;
+      font-weight: bold;
+      pointer-events: none;
+      font-size: 14px;
+    }
+    .top-label {
+      top: -30px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #000;
+    }
+    .left-label {
+      left: -70px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #000;
+    }
+    .right-label {
+      right: -70px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #000;
+    }
+    .status {
+      margin-top: 15px;
+      font-weight: bold;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <h2>3‑Player Chess (Demo)</h2>
+  <p>White, Blue, Red players take turns moving pieces.</p>
+
+  <div class="board-container">
+    <!-- Board -->
+    <div class="board" id="board"></div>
+    <!-- Labels for 3 players -->
+    <div class="player-label top-label">Player 1 – White (♔)</div>
+    <div class="player-label left-label">Player 2 – Blue (&#9632;)</div>
+    <div class="player-label right-label">Player 3 – Red (&#9632;)</div>
+  </div>
+  <div class="status" id="status">Player 1 (White) to move</div>
+
+  <script>
+    const board = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+
+    // 3 players: White, Blue, Red
+    const players = ["White", "Blue", "Red"];
+    let currentPlayer = 0; // index in `players`
+
+    let squares = [];
+    let selectedPiece = null;
+
+    // Simple 8×8 board, only 2 teams shown for demo
+    //  'w' = White, 'b' = Blue, 'r' = Red, '.' = empty
+    const initialSetup = [
+      "w w w w w w w w",
+      "w w w w w w w w",
+      ". . . . . . . .",
+      ". . . . . . . .",
+      ". . . . . . . .",
+      ". . . . . . . .",
+      "b b b b b b b b",
+      "r r r r r r r r"
+    ];
+
+    function createBoard() {
+      for (let row = 0; row < 8; row++) {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "row";
+
+        for (let col = 0; col < 8; col++) {
+          const square = document.createElement("div");
+          square.className = "square " + ((row + col) % 2 === 0 ? "white" : "black");
+          square.dataset.row = row;
+          square.dataset.col = col;
+
+          const cell = initialSetup[row].split(" ")[col];
+          if (cell !== ".") {
+            square.innerText = pieceToSymbol(cell);
+          }
+
+          square.addEventListener("click", handleSquareClick);
+          rowDiv.appendChild(square);
+          squares.push(square);
+        }
+
+        board.appendChild(rowDiv);
+      }
+    }
+
+    function pieceToSymbol(cell) {
+      // White: 'w'
+      if (cell === "w") return "♔";
+      // Blue: 'b'
+      if (cell === "b") return "▣";
+      // Red: 'r'
+      if (cell === "r") return "▤";
+      return "";
+    }
+
+    function getPieceOwner(piece) {
+      // Just based on the symbol
+      if (piece === "♔") return "White";
+      if (piece === "▣") return "Blue";
+      if (piece === "▤") return "Red";
+      return null;
+    }
+
+    function handleSquareClick(e) {
+      const square = e.target.closest(".square");
+      if (!square) return;
+
+      const piece = square.innerText;
+
+      // Clear previous selection
+      squares.forEach(s => s.classList.remove("selected"));
+
+      const pieceOwner = getPieceOwner(piece);
+
+      if (!selectedPiece) {
+        // Only allow selecting if this piece belongs to current player
+        if (piece && pieceOwner === players[currentPlayer]) {
+          square.classList.add("selected");
+          selectedPiece = { square, piece };
+        }
+      } else {
+        // Move the selected piece to this square
+        selectedPiece.square.innerText = "";    // clear old square
+        square.innerText = selectedPiece.piece;  // put piece here
+        selectedPiece = null;
+
+        // Next player: round‑robin
+        currentPlayer = (currentPlayer + 1) % players.length;
+        statusEl.innerText = "Player " + (currentPlayer + 1) + " (" + players[currentPlayer] + ") to move";
+      }
+    }
+
+    createBoard();
+  </script>
+</body>
+</html>
